@@ -8,24 +8,40 @@ type FormData = {
   email: string
   phone: string
   message: string
+  website: string
 }
 
 export default function ContactForm() {
   const [submitted, setSubmitted] = useState(false)
+  const [submissionError, setSubmissionError] = useState('')
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
-  } = useForm<FormData>()
+  } = useForm<FormData>({ defaultValues: { name: '', email: '', phone: '', message: '', website: '' } })
 
   const onSubmit = async (data: FormData) => {
-    // TODO: wire up to a real email service (e.g. Resend, Formspree, EmailJS)
-    console.log('Form data:', data)
-    await new Promise((r) => setTimeout(r, 600))
-    setSubmitted(true)
-    reset()
+    setSubmissionError('')
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+      const result = await response.json()
+      if (!response.ok || result.ok !== true) {
+        setSubmissionError(typeof result.message === 'string'
+          ? result.message
+          : 'Não foi possível enviar a mensagem. Tente novamente.')
+        return
+      }
+      setSubmitted(true)
+      reset()
+    } catch {
+      setSubmissionError('Não foi possível enviar a mensagem. Verifique a conexão e tente novamente.')
+    }
   }
 
   return (
@@ -47,48 +63,10 @@ export default function ContactForm() {
               <span className="text-brand-teal">.</span>
             </h2>
             <p className="text-brand-muted leading-relaxed mb-10">
-              Descreva seu projeto e nossa equipe retorna em até 24 horas úteis com
-              uma proposta personalizada.
+              Descreva seu projeto ou necessidade para solicitar um orçamento.
             </p>
 
-            <div className="space-y-5">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-brand-teal/10 border border-brand-teal/20 rounded-lg flex items-center justify-center text-brand-teal shrink-0">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-brand-slate font-semibold text-sm mb-0.5">Endereço</p>
-                  <p className="text-brand-muted text-sm">[ENDEREÇO]</p>
-                </div>
-              </div>
 
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-brand-teal/10 border border-brand-teal/20 rounded-lg flex items-center justify-center text-brand-teal shrink-0">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-brand-slate font-semibold text-sm mb-0.5">Telefone</p>
-                  <p className="text-brand-muted text-sm">[TELEFONE]</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-brand-teal/10 border border-brand-teal/20 rounded-lg flex items-center justify-center text-brand-teal shrink-0">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-brand-slate font-semibold text-sm mb-0.5">E-mail</p>
-                  <p className="text-brand-muted text-sm">[EMAIL]</p>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Right: form */}
@@ -100,8 +78,8 @@ export default function ContactForm() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <h3 className="text-brand-slate text-xl font-bold mb-2">Mensagem enviada!</h3>
-                <p className="text-brand-muted">Nossa equipe entrará em contato em breve.</p>
+                <h3 className="text-brand-slate text-xl font-bold mb-2">Mensagem encaminhada!</h3>
+                <p className="text-brand-muted">O servidor de e-mail aceitou sua mensagem.</p>
                 <button
                   onClick={() => setSubmitted(false)}
                   className="mt-6 text-brand-teal hover:text-brand-teal-hover text-sm font-medium transition-colors"
@@ -122,10 +100,11 @@ export default function ContactForm() {
                     <input
                       type="text"
                       placeholder="Seu nome completo"
+                      maxLength={120}
                       className={`w-full border rounded-xl px-4 py-3 text-sm text-brand-slate placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-brand-teal/30 focus:border-brand-teal transition ${
                         errors.name ? 'border-red-400' : 'border-brand-border'
                       }`}
-                      {...register('name', { required: 'Nome é obrigatório' })}
+                      {...register('name', { required: 'Nome é obrigatório', maxLength: { value: 120, message: 'Use até 120 caracteres' } })}
                     />
                     {errors.name && (
                       <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>
@@ -139,6 +118,7 @@ export default function ContactForm() {
                     <input
                       type="tel"
                       placeholder="(11) 99999-9999"
+                      maxLength={40}
                       className="w-full border border-brand-border rounded-xl px-4 py-3 text-sm text-brand-slate placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-brand-teal/30 focus:border-brand-teal transition"
                       {...register('phone')}
                     />
@@ -152,6 +132,7 @@ export default function ContactForm() {
                   <input
                     type="email"
                     placeholder="seu@email.com.br"
+                    maxLength={254}
                     className={`w-full border rounded-xl px-4 py-3 text-sm text-brand-slate placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-brand-teal/30 focus:border-brand-teal transition ${
                       errors.email ? 'border-red-400' : 'border-brand-border'
                     }`}
@@ -171,16 +152,29 @@ export default function ContactForm() {
                   </label>
                   <textarea
                     rows={5}
+                    maxLength={4000}
                     placeholder="Descreva seu projeto ou necessidade..."
                     className={`w-full border rounded-xl px-4 py-3 text-sm text-brand-slate placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-brand-teal/30 focus:border-brand-teal transition resize-none ${
                       errors.message ? 'border-red-400' : 'border-brand-border'
                     }`}
-                    {...register('message', { required: 'Mensagem é obrigatória' })}
+                    {...register('message', { required: 'Mensagem é obrigatória', maxLength: { value: 4000, message: 'Use até 4000 caracteres' } })}
                   />
                   {errors.message && (
                     <p className="text-red-500 text-xs mt-1">{errors.message.message}</p>
                   )}
                 </div>
+
+                <div hidden aria-hidden="true">
+                  <label>Deixe este campo vazio
+                    <input type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
+                  </label>
+                </div>
+                <p className="text-brand-muted text-xs">
+                  Seus dados serão usados para receber e responder à solicitação de orçamento.
+                </p>
+                {submissionError && (
+                  <p role="alert" className="text-red-600 text-sm">{submissionError}</p>
+                )}
 
                 <button
                   type="submit"
