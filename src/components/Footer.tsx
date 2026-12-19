@@ -44,7 +44,9 @@ export default function Footer() {
             <p className="text-white font-semibold mb-4 uppercase text-xs tracking-widest">
               Contato
             </p>
-            <p className="text-sm">Canal de contato em configuração.</p>
+            <a href="#contato" className="text-sm hover:text-white transition-colors">
+              Solicite um orçamento
+            </a>
           </div>
         </div>
 
